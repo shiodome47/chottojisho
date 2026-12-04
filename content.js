@@ -22,9 +22,12 @@
   })
 
   const STYLE = `
-    :host { all: initial; }
+    :host {
+      all: initial; position: fixed; inset: 0 auto auto 0; width: 0; height: 0; margin: 0; padding: 0;
+      border: 0; background: none; overflow: visible; z-index: 2147483647;
+    }
     .box {
-      position: fixed; box-sizing: border-box; max-width: min(360px, calc(100vw - 16px));
+      position: fixed; z-index: 2147483647; box-sizing: border-box; max-width: min(360px, calc(100vw - 16px));
       max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 10px;
       font: 14px/1.6 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
       color: #1f2328; background: #fffdf5; border: 1px solid #d9d2b8;
@@ -55,6 +58,13 @@
     box.setAttribute('role', 'tooltip')
     root.append(style, box)
     document.documentElement.append(host)
+    // ページのどの部品よりも手前に出す（重なりの順が高い部品や、小窓の上にも出るように）
+    try {
+      host.popover = 'manual'
+      host.showPopover()
+    } catch {
+      // 古いブラウザ。z-index だけで手前に出す
+    }
   }
 
   function hide() {
@@ -121,15 +131,53 @@
     return !!el.closest('input, textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]')
   }
 
+  /** マウスの場所から、中へ中へと箱（shadow DOM。閉じたものも）をたどって並べる */
+  function shadowRootsAt(x, y) {
+    const roots = []
+    let el = document.elementFromPoint(x, y)
+    while (el && roots.length < 20) {
+      const root = chrome.dom?.openOrClosedShadowRoot?.(el) ?? el.shadowRoot
+      if (!root) break
+      roots.push(root)
+      const inner = root.elementFromPoint(x, y)
+      if (!inner || inner === el) break
+      el = inner
+    }
+    return roots
+  }
+
+  /**
+   * 選んだ文字の場所。箱（shadow DOM）の中の文字は、ふつうの方法では場所が取れないので、
+   * 箱をたどって取り直す。それでも取れなければ、マウスを離した場所を使う。
+   */
+  function selectionRect(sel) {
+    const ok = (r) => r && (r.width || r.height)
+    try {
+      const rect = sel.getRangeAt(0).getBoundingClientRect()
+      if (ok(rect)) return rect
+    } catch {}
+    if (!lastPoint) return null
+    try {
+      const [sr] = sel.getComposedRanges({ shadowRoots: shadowRootsAt(lastPoint.x, lastPoint.y) })
+      const range = document.createRange()
+      range.setStart(sr.startContainer, sr.startOffset)
+      range.setEnd(sr.endContainer, sr.endOffset)
+      const rect = range.getBoundingClientRect()
+      if (ok(rect)) return rect
+    } catch {}
+    const { x, y } = lastPoint
+    return { left: x, right: x, top: y - 12, bottom: y + 12, width: 0, height: 24 }
+  }
+
   async function check() {
     if (!enabled || !alive()) return
     const sel = getSelection()
     const text = sel?.toString().trim() ?? ''
-    if (!text || sel.rangeCount === 0 || sel.isCollapsed) return hide()
+    if (!text) return hide()
     if (text.length > 60 || isEditable(sel.anchorNode)) return hide()
     if (text === lastText && host) return
-    const rect = sel.getRangeAt(0).getBoundingClientRect()
-    if (!rect.width && !rect.height) return
+    const rect = selectionRect(sel)
+    if (!rect) return
     let res
     try {
       res = await chrome.runtime.sendMessage({ type: 'lookup', text })
@@ -145,20 +193,46 @@
     lastText = text
   }
 
-  document.addEventListener('mouseup', (e) => {
-    if (host && e.composedPath().includes(host)) return
-    setTimeout(check, 10)
+  // ページが出来事を止めていても届くように、いちばん外（window）で、先に受け取る
+  const inPopup = (e) => !!host && e.composedPath().includes(host)
+  let mouseDown = false
+  let lastPoint = null // 最後にマウスを離した場所
+  let timer = 0
+  const later = (ms) => {
+    clearTimeout(timer)
+    timer = setTimeout(check, ms)
+  }
+
+  addEventListener(
+    'mousedown',
+    (e) => {
+      if (inPopup(e)) return
+      mouseDown = true
+      hide()
+    },
+    true,
+  )
+  addEventListener(
+    'mouseup',
+    (e) => {
+      mouseDown = false
+      if (inPopup(e)) return
+      lastPoint = { x: e.clientX, y: e.clientY }
+      later(10)
+    },
+    true,
+  )
+  // マウスの出来事が届かないページ・キーボードで選んだときのために、選ぶ場所の変化も見る
+  document.addEventListener('selectionchange', () => {
+    if (!mouseDown) later(250)
   })
-  document.addEventListener('keyup', (e) => {
-    // Shift＋矢印で選んだとき
-    if (e.shiftKey && e.key.startsWith('Arrow')) setTimeout(check, 10)
-  })
-  document.addEventListener('mousedown', (e) => {
-    if (host && !e.composedPath().includes(host)) hide()
-  })
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') hide()
-  })
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') hide()
+    },
+    true,
+  )
   addEventListener(
     'scroll',
     (e) => {
