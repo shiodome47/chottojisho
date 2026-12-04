@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ちょっと辞書",
   "description": "英語の単語を選ぶ（ダブルクリックする）と、その場に日本語の意味を出します。辞書は中に入っているので、調べた単語は外へ送りません。",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "permissions": ["storage"],
   "action": {
     "default_title": "ちょっと辞書（入。押すと切）"

@@ -22,9 +22,12 @@
   })
 
   const STYLE = `
-    :host { all: initial; }
+    :host {
+      all: initial; position: fixed; inset: 0 auto auto 0; width: 0; height: 0; margin: 0; padding: 0;
+      border: 0; background: none; overflow: visible; z-index: 2147483647;
+    }
     .box {
-      position: fixed; box-sizing: border-box; max-width: min(360px, calc(100vw - 16px));
+      position: fixed; z-index: 2147483647; box-sizing: border-box; max-width: min(360px, calc(100vw - 16px));
       max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 10px;
       font: 14px/1.6 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
       color: #1f2328; background: #fffdf5; border: 1px solid #d9d2b8;
@@ -55,6 +58,13 @@
     box.setAttribute('role', 'tooltip')
     root.append(style, box)
     document.documentElement.append(host)
+    // ページのどの部品よりも手前に出す（重なりの順が高い部品や、小窓の上にも出るように）
+    try {
+      host.popover = 'manual'
+      host.showPopover()
+    } catch {
+      // 古いブラウザ。z-index だけで手前に出す
+    }
   }
 
   function hide() {
@@ -145,20 +155,43 @@
     lastText = text
   }
 
-  document.addEventListener('mouseup', (e) => {
-    if (host && e.composedPath().includes(host)) return
-    setTimeout(check, 10)
+  // ページが出来事を止めていても届くように、いちばん外（window）で、先に受け取る
+  const inPopup = (e) => !!host && e.composedPath().includes(host)
+  let mouseDown = false
+  let timer = 0
+  const later = (ms) => {
+    clearTimeout(timer)
+    timer = setTimeout(check, ms)
+  }
+
+  addEventListener(
+    'mousedown',
+    (e) => {
+      if (inPopup(e)) return
+      mouseDown = true
+      hide()
+    },
+    true,
+  )
+  addEventListener(
+    'mouseup',
+    (e) => {
+      mouseDown = false
+      if (!inPopup(e)) later(10)
+    },
+    true,
+  )
+  // マウスの出来事が届かないページ・キーボードで選んだときのために、選ぶ場所の変化も見る
+  document.addEventListener('selectionchange', () => {
+    if (!mouseDown) later(250)
   })
-  document.addEventListener('keyup', (e) => {
-    // Shift＋矢印で選んだとき
-    if (e.shiftKey && e.key.startsWith('Arrow')) setTimeout(check, 10)
-  })
-  document.addEventListener('mousedown', (e) => {
-    if (host && !e.composedPath().includes(host)) hide()
-  })
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') hide()
-  })
+  addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape') hide()
+    },
+    true,
+  )
   addEventListener(
     'scroll',
     (e) => {
