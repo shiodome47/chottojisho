@@ -1,6 +1,6 @@
 {
   "name": "chottojisho",
-  "version": "0.1.2",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "英語の単語を選ぶと、その場に日本語の意味を出すブラウザの拡張機能",

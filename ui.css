@@ -1,0 +1,40 @@
+/* 拡張機能の画面（小さな窓・単語の一覧・設定）の見た目 */
+:root {
+  color-scheme: light dark;
+  --bg: #fffdf5; --fg: #1f2328; --sub: #6b6b6b; --line: #e0d9c0; --card: #fff; --accent: #b3261e; --mark: #fff0a8;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1e1e22; --fg: #e6e6e6; --sub: #a0a0a0; --line: #47474f; --card: #26262b; --accent: #ffb4ab; --mark: #5c4a00; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 15px/1.7 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+}
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 28px 0 8px; }
+p { margin: 6px 0; }
+.sub { color: var(--sub); font-size: 13px; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button, .btn {
+  padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); cursor: pointer;
+}
+button:hover { filter: brightness(.96); }
+button.danger { color: var(--accent); }
+input[type="text"], input[type="password"], input[type="search"], select {
+  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); width: 100%;
+}
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > .grow { flex: 1; min-width: 160px; }
+label.check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+.head { font-size: 18px; font-weight: 700; }
+.meta { color: var(--sub); font-size: 12px; margin-left: 8px; font-weight: 400; }
+.card ul { margin: 4px 0; padding-left: 1.2em; }
+.card b { color: var(--accent); }
+.sentence { margin: 6px 0 0; padding-left: 10px; border-left: 3px solid var(--line); }
+mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+.ai { margin-top: 8px; white-space: pre-wrap; font-size: 14px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px dashed var(--line); }
+.msg { color: var(--sub); font-size: 13px; min-height: 1.7em; }

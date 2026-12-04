@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>ちょっと辞書</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  body { width: 240px; padding: 12px; }
+  .stack { display: grid; gap: 8px; }
+  button { width: 100%; text-align: left; }
+</style>
+<div class="stack">
+  <label class="check"><input type="checkbox" id="enabled"> 吹き出しを出す</label>
+  <button id="words">調べた単語を見る</button>
+  <button id="options">設定</button>
+</div>
+<script type="module" src="popup.js"></script>
+</html>
