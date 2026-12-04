@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定 — ちょっと辞書</title>
+<link rel="stylesheet" href="ui.css">
+<main>
+  <h1>ちょっと辞書の設定</h1>
+
+  <h2>調べた単語をためる</h2>
+  <label class="check"><input type="checkbox" id="save"> 調べた単語と、そのときの文を残す</label>
+  <p class="sub">このブラウザの中にだけ保存します。外へは送りません。チャットなど、人に見せたくない文も残るので、気になるときは切ってください。</p>
+
+  <h2>「くわしく」（AI に聞く）</h2>
+  <p class="sub">吹き出しの「くわしく」を押したときだけ、選んだ語句と、そのときの 1 文を、Anthropic（Claude）へ送ります。押さなければ、何も送りません。使うには、自分の API キーが要ります（使った分だけ、お金がかかります）。</p>
+  <p><label for="key">API キー</label></p>
+  <div class="row">
+    <input type="password" id="key" class="grow" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+    <button id="saveKey">保存</button>
+    <button id="removeKey" class="danger">消す</button>
+  </div>
+  <p class="sub">キーは、このブラウザの中にだけ保存します。Claude のコンソール（platform.claude.com）で作れます。</p>
+  <p><label for="model">モデル</label></p>
+  <select id="model"></select>
+  <p class="msg" id="msg" role="status"></p>
+</main>
+<script type="module" src="options.js"></script>
+</html>

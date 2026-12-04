@@ -1,11 +1,15 @@
 {
   "manifest_version": 3,
   "name": "ちょっと辞書",
-  "description": "英語の単語を選ぶ（ダブルクリックする）と、その場に日本語の意味を出します。辞書は中に入っているので、調べた単語は外へ送りません。",
-  "version": "0.1.2",
-  "permissions": ["storage"],
+  "description": "英語の単語を選ぶ（ダブルクリックする）と、その場に日本語の意味を出します。辞書は中に入っています。調べた単語は、ブラウザの中にためて見返せます。",
+  "version": "0.2.0",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
   "action": {
-    "default_title": "ちょっと辞書（入。押すと切）"
+    "default_title": "ちょっと辞書",
+    "default_popup": "popup.html"
   },
   "background": {
     "service_worker": "background.js",
@@ -13,11 +17,22 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
       "all_frames": true,
       "match_origin_as_fallback": true,
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "host_permissions": [
+    "https://api.anthropic.com/*"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
 }

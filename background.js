@@ -1,5 +1,9 @@
 // 裏で動く部分。辞書を読み込んで持ち、ページからの「引いて」に答える。
+// 調べた単語の記録と、AI への問い合わせも、ここで行う。
 import { buildIndex, isLookupTarget, lookup } from './src/lookup.js'
+import { cutSentence } from './src/sentence.js'
+import { addLookup, setAi } from './src/store.js'
+import { DEFAULT_MODEL, explain } from './src/explain.js'
 
 let indexPromise = null
 
@@ -18,35 +22,66 @@ function loadIndex() {
   return indexPromise
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type !== 'lookup') return
+// 記録の書き込みは、1 つずつ順番に行う（同時に書いて消し合わないように）
+let writing = Promise.resolve()
+function updateWords(change) {
+  writing = writing
+    .then(async () => {
+      const { words = {} } = await chrome.storage.local.get('words')
+      change(words)
+      await chrome.storage.local.set({ words })
+    })
+    .catch(() => {})
+  return writing
+}
+
+async function handleLookup(message) {
   const text = String(message.text)
   // 英語の 1〜4 語でなければ、何も出さない
-  if (!isLookupTarget(text)) {
-    sendResponse({ skip: true })
-    return
+  if (!isLookupTarget(text)) return { skip: true }
+  const entries = lookup(await loadIndex(), text)
+  const sentence = cutSentence(message.context, message.offset, text.length)
+  const { save = true } = await chrome.storage.local.get('save')
+  if (save && entries.length) {
+    const [{ head, meaning }] = entries
+    updateWords((words) => addLookup(words, { head, meaning, form: text, sentence, now: Date.now() }))
   }
-  loadIndex()
-    .then((index) => sendResponse({ entries: lookup(index, text) }))
-    .catch(() => sendResponse({ entries: [], error: true }))
-  return true // あとで答える
+  return { entries, sentence }
+}
+
+async function handleExplain(message) {
+  const text = String(message.text).slice(0, 200)
+  const sentence = String(message.sentence ?? '').slice(0, 600)
+  const { apiKey = '', model = DEFAULT_MODEL, save = true } = await chrome.storage.local.get(['apiKey', 'model', 'save'])
+  const result = await explain({ text, sentence, apiKey, model })
+  if (save && result.text) {
+    const head = String(message.head || text.toLowerCase())
+    updateWords((words) => setAi(words, { head, form: text, sentence, ai: result.text, now: Date.now() }))
+  }
+  return result
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === 'lookup') {
+    handleLookup(message).then(sendResponse, () => sendResponse({ entries: [], error: true }))
+    return true // あとで答える
+  }
+  if (message?.type === 'explain') {
+    handleExplain(message).then(sendResponse, () => sendResponse({ error: 'うまくいきませんでした' }))
+    return true
+  }
+  if (message?.type === 'openOptions') chrome.runtime.openOptionsPage()
 })
 
-// ツールバーのアイコンを押すと、入・切
+// 止めている間は、アイコンに OFF と出す
 async function showBadge() {
   const { enabled = true } = await chrome.storage.local.get('enabled')
   await chrome.action.setBadgeText({ text: enabled ? '' : 'OFF' })
   await chrome.action.setBadgeBackgroundColor({ color: '#888' })
-  await chrome.action.setTitle({
-    title: enabled ? 'ちょっと辞書（入。押すと切）' : 'ちょっと辞書（切。押すと入）',
-  })
 }
 
-chrome.action.onClicked.addListener(async () => {
-  const { enabled = true } = await chrome.storage.local.get('enabled')
-  await chrome.storage.local.set({ enabled: !enabled })
-  await showBadge()
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.enabled) showBadge()
 })
-
 chrome.runtime.onInstalled.addListener(showBadge)
 chrome.runtime.onStartup.addListener(showBadge)
