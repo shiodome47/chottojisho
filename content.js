@@ -155,7 +155,7 @@
     })
   }
 
-  function show(rect, entries, word, sentence) {
+  function show(rect, entries, word, sentence, ai) {
     ensureHost()
     box.replaceChildren()
     if (!entries.length) {
@@ -175,7 +175,7 @@
       div.append(head, ul)
       box.append(div)
     }
-    addExplain(rect, entries, word, sentence)
+    if (ai) addExplain(rect, entries, word, sentence)
     place(rect)
     box.scrollTop = 0
   }
@@ -275,7 +275,7 @@
     if ((getSelection()?.toString().trim() ?? '') !== text) return
     // 見つからないと知らせるのは、1 語を選んだときだけ
     if (!res.entries.length && !/^[A-Za-z]{2,}$/.test(text)) return hide()
-    show(rect, res.entries, text, res.sentence || '')
+    show(rect, res.entries, text, res.sentence || '', !!res.ai)
     lastText = text
   }
 

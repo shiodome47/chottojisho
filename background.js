@@ -41,12 +41,13 @@ async function handleLookup(message) {
   if (!isLookupTarget(text)) return { skip: true }
   const entries = lookup(await loadIndex(), text)
   const sentence = cutSentence(message.context, message.offset, text.length)
-  const { save = true } = await chrome.storage.local.get('save')
+  const { save = true, apiKey = '' } = await chrome.storage.local.get(['save', 'apiKey'])
   if (save && entries.length) {
     const [{ head, meaning }] = entries
     updateWords((words) => addLookup(words, { head, meaning, form: text, sentence, now: Date.now() }))
   }
-  return { entries, sentence }
+  // ai: 「くわしく」のボタンを出すか（API キーを入れてあるときだけ）
+  return { entries, sentence, ai: !!apiKey }
 }
 
 async function handleExplain(message) {
